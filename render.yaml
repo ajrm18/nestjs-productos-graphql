@@ -5,6 +5,8 @@ services:
     plan: free
     buildCommand: npm install && npm run build
     startCommand: npm run start:prod
+    # P5-08: health check propio (no depende de la API REST).
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "24"

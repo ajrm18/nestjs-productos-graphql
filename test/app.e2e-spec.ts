@@ -53,6 +53,11 @@ describe('Servidor GraphQL (e2e, API REST simulada)', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('GET /health -> 200 (P5-08)', async () => {
+    const res = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(res.body).toEqual({ status: 'ok', servicio: 'nestjs-productos-graphql' });
+  });
+
   it('productos devuelve la lista', async () => {
     const res = await gql('{ productos { id nombre precio } }').expect(200);
     expect(res.body.data.productos).toEqual(LISTA.map(({ id, nombre, precio }) => ({ id, nombre, precio })));
