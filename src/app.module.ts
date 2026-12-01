@@ -7,7 +7,7 @@ import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ProductosResolver } from './productos/productos.resolver.js';
-import { timeoutApiMs } from './config.js';
+import { playgroundActivo, timeoutApiMs } from './config.js';
 import { limiteDeConsulta } from './limite-consulta.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -22,8 +22,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'schema.gql'),
-      playground: true,
-      introspection: true,
+      // P5-04: GraphiQL e introspeccion solo si GRAPHQL_PLAYGROUND=true (en Render se deja encendido
+      // mientras dure la evaluacion del docente; se apaga cambiando la variable).
+      playground: playgroundActivo(),
+      introspection: playgroundActivo(),
+      // Nunca se envia la pila de un error al cliente.
+      includeStacktraceInErrorResponses: false,
       // P5-03: limite de campos raiz (alias) y de profundidad antes de ejecutar.
       validationRules: [limiteDeConsulta],
     }),

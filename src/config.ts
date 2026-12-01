@@ -20,3 +20,8 @@ export function timeoutApiMs(): number {
   const valor = Number(process.env.PRODUCTOS_API_TIMEOUT_MS);
   return Number.isFinite(valor) && valor > 0 ? valor : TIMEOUT_API_POR_DEFECTO_MS;
 }
+
+/** P5-04: GraphiQL y la introspeccion solo se activan a proposito. */
+export function playgroundActivo(): boolean {
+  return process.env.GRAPHQL_PLAYGROUND?.trim() === 'true';
+}

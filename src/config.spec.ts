@@ -1,4 +1,4 @@
-import { API_REST_POR_DEFECTO, TIMEOUT_API_POR_DEFECTO_MS, timeoutApiMs, urlProductos } from './config.js';
+import { playgroundActivo, API_REST_POR_DEFECTO, TIMEOUT_API_POR_DEFECTO_MS, timeoutApiMs, urlProductos } from './config.js';
 
 describe('urlProductos (P9-03)', () => {
   const anterior = process.env.PRODUCTOS_API_URL;
@@ -33,5 +33,19 @@ describe('timeoutApiMs (P5-02)', () => {
     expect(timeoutApiMs()).toBe(5000);
     process.env.PRODUCTOS_API_TIMEOUT_MS = 'abc';
     expect(timeoutApiMs()).toBe(TIMEOUT_API_POR_DEFECTO_MS);
+  });
+});
+
+describe('playgroundActivo (P5-04)', () => {
+  afterEach(() => {
+    delete process.env.GRAPHQL_PLAYGROUND;
+  });
+
+  it('apagado por defecto y encendido solo con "true"', () => {
+    expect(playgroundActivo()).toBe(false);
+    process.env.GRAPHQL_PLAYGROUND = '1';
+    expect(playgroundActivo()).toBe(false);
+    process.env.GRAPHQL_PLAYGROUND = 'true';
+    expect(playgroundActivo()).toBe(true);
   });
 });
