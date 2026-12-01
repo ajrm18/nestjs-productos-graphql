@@ -3,8 +3,6 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { HttpModule } from '@nestjs/axios';
 import { join } from 'path';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { ProductosResolver } from './productos/productos.resolver.js';
 import { playgroundActivo, timeoutApiMs } from './config.js';
 import { limiteDeConsulta } from './limite-consulta.js';
@@ -26,7 +24,6 @@ import { limiteDeConsulta } from './limite-consulta.js';
     // P5-02: sin timeout, una API REST lenta dejaba las peticiones GraphQL colgadas.
     HttpModule.register({ timeout: timeoutApiMs(), maxRedirects: 3 }),
   ],
-  controllers: [AppController],
-  providers: [AppService, ProductosResolver],
+  providers: [ProductosResolver],
 })
 export class AppModule {}
