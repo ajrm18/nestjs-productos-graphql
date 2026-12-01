@@ -4,8 +4,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { GraphQLError } from 'graphql';
 import { Producto } from './producto.model.js';
-
-const API_URL = 'https://nestjs-productos-api.onrender.com/api/v1/productos';
+import { urlProductos } from '../config.js';
 
 /** Error de la API REST, sin pila ni detalles internos (P5-01). */
 function errorDeLaApi(): GraphQLError {
@@ -21,6 +20,8 @@ function estadoHttp(error: unknown): number | undefined {
 @Resolver(() => Producto)
 export class ProductosResolver {
   private readonly logger = new Logger('ProductosResolver');
+
+  private readonly apiUrl = urlProductos();
 
   constructor(private readonly http: HttpService) {}
 
@@ -39,7 +40,7 @@ export class ProductosResolver {
 
   @Query(() => [Producto])
   async productos(): Promise<Producto[]> {
-    return this.obtener<Producto[]>(API_URL);
+    return this.obtener<Producto[]>(this.apiUrl);
   }
 
   @Query(() => Producto, { nullable: true })
@@ -47,7 +48,7 @@ export class ProductosResolver {
     @Args('id', { type: () => Int }) id: number,
   ): Promise<Producto | null> {
     try {
-      return await this.obtener<Producto>(`${API_URL}/${id}`);
+      return await this.obtener<Producto>(`${this.apiUrl}/${id}`);
     } catch (error) {
       // P5-01: un id inexistente es "no hay producto" (null), no un error interno.
       if (estadoHttp(error) === 404) return null;
@@ -59,7 +60,7 @@ export class ProductosResolver {
   async productosBaratos(
     @Args('precioMaximo', { type: () => Float }) precioMaximo: number,
   ): Promise<Producto[]> {
-    const data = await this.obtener<Producto[]>(API_URL);
+    const data = await this.obtener<Producto[]>(this.apiUrl);
     return data.filter((p) => p.precio <= precioMaximo);
   }
 }

@@ -8,3 +8,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # P9-03: API REST vigente (la de la Practica 3 ya no existe).
+      - key: PRODUCTOS_API_URL
+        value: https://apisemana2.onrender.com/api/v1
