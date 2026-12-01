@@ -15,6 +15,11 @@ function errorDeLaApi(): GraphQLError {
   });
 }
 
+/** P5-07: argumentos invalidos -> BAD_USER_INPUT, sin llamar a la API REST. */
+function argumentoInvalido(mensaje: string): GraphQLError {
+  return new GraphQLError(mensaje, { extensions: { code: 'BAD_USER_INPUT' } });
+}
+
 function estadoHttp(error: unknown): number | undefined {
   return (error as { response?: { status?: number } } | null)?.response?.status;
 }
@@ -65,6 +70,7 @@ export class ProductosResolver {
   async productoPorId(
     @Args('id', { type: () => Int }) id: number,
   ): Promise<Producto | null> {
+    if (id < 1) throw argumentoInvalido('id debe ser un entero mayor que 0');
     try {
       return await this.obtener<Producto>(`${this.apiUrl}/${id}`);
     } catch (error) {
@@ -78,6 +84,9 @@ export class ProductosResolver {
   async productosBaratos(
     @Args('precioMaximo', { type: () => Float }) precioMaximo: number,
   ): Promise<Producto[]> {
+    if (!Number.isFinite(precioMaximo) || precioMaximo <= 0) {
+      throw argumentoInvalido('precioMaximo debe ser mayor que 0');
+    }
     const data = await this.lista();
     return data.filter((p) => p.precio <= precioMaximo);
   }

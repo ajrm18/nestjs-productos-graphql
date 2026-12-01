@@ -53,4 +53,20 @@ describe('ProductosResolver', () => {
   it('productosBaratos filtra por precio maximo', async () => {
     await expect(resolverCon(() => respuesta(LISTA)).productosBaratos(20)).resolves.toEqual([LISTA[1]]);
   });
+
+  it.each([0, -1])('productoPorId(%i) -> BAD_USER_INPUT sin llamar a la API (P5-07)', async (id) => {
+    let llamadas = 0;
+    const resolver = resolverCon(() => {
+      llamadas += 1;
+      return respuesta(LISTA[0]);
+    });
+    await expect(resolver.productoPorId(id)).rejects.toMatchObject({ extensions: { code: 'BAD_USER_INPUT' } });
+    expect(llamadas).toBe(0);
+  });
+
+  it.each([0, -5])('productosBaratos(%d) -> BAD_USER_INPUT (P5-07)', async (precio) => {
+    await expect(resolverCon(() => respuesta(LISTA)).productosBaratos(precio)).rejects.toMatchObject({
+      extensions: { code: 'BAD_USER_INPUT' },
+    });
+  });
 });
