@@ -6,6 +6,8 @@ import { GraphQLError } from 'graphql';
 import { Producto } from './producto.model.js';
 import { urlProductos } from '../config.js';
 
+export const CACHE_LISTA_MS = 5000;
+
 /** Error de la API REST, sin pila ni detalles internos (P5-01). */
 function errorDeLaApi(): GraphQLError {
   return new GraphQLError('La API de productos no respondio correctamente', {
@@ -23,6 +25,9 @@ export class ProductosResolver {
 
   private readonly apiUrl = urlProductos();
 
+  /** P5-03: la lista se pide una sola vez por ventana de 5 s, aunque la consulta use varios alias. */
+  private listaEnCurso?: { promesa: Promise<Producto[]>; expira: number };
+
   constructor(private readonly http: HttpService) {}
 
   /** GET a la API REST; ante un fallo registra una linea y lanza un error controlado. */
@@ -38,9 +43,22 @@ export class ProductosResolver {
     }
   }
 
+  private lista(): Promise<Producto[]> {
+    const ahora = Date.now();
+    if (!this.listaEnCurso || this.listaEnCurso.expira <= ahora) {
+      const promesa = this.obtener<Producto[]>(this.apiUrl);
+      this.listaEnCurso = { promesa, expira: ahora + CACHE_LISTA_MS };
+      // Un fallo no se guarda: la siguiente consulta vuelve a intentarlo.
+      promesa.catch(() => {
+        if (this.listaEnCurso?.promesa === promesa) this.listaEnCurso = undefined;
+      });
+    }
+    return this.listaEnCurso.promesa;
+  }
+
   @Query(() => [Producto])
   async productos(): Promise<Producto[]> {
-    return this.obtener<Producto[]>(this.apiUrl);
+    return this.lista();
   }
 
   @Query(() => Producto, { nullable: true })
@@ -60,7 +78,7 @@ export class ProductosResolver {
   async productosBaratos(
     @Args('precioMaximo', { type: () => Float }) precioMaximo: number,
   ): Promise<Producto[]> {
-    const data = await this.obtener<Producto[]>(this.apiUrl);
+    const data = await this.lista();
     return data.filter((p) => p.precio <= precioMaximo);
   }
 }

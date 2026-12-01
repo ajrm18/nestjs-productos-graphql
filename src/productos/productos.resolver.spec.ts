@@ -40,6 +40,16 @@ describe('ProductosResolver', () => {
     });
   });
 
+  it('varios alias en la misma consulta hacen una sola llamada REST (P5-03)', async () => {
+    let llamadas = 0;
+    const resolver = resolverCon(() => {
+      llamadas += 1;
+      return respuesta(LISTA);
+    });
+    await Promise.all([resolver.productos(), resolver.productos(), resolver.productosBaratos(100)]);
+    expect(llamadas).toBe(1);
+  });
+
   it('productosBaratos filtra por precio maximo', async () => {
     await expect(resolverCon(() => respuesta(LISTA)).productosBaratos(20)).resolves.toEqual([LISTA[1]]);
   });

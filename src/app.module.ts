@@ -8,6 +8,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ProductosResolver } from './productos/productos.resolver.js';
 import { timeoutApiMs } from './config.js';
+import { limiteDeConsulta } from './limite-consulta.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,6 +24,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       autoSchemaFile: join(process.cwd(), 'schema.gql'),
       playground: true,
       introspection: true,
+      // P5-03: limite de campos raiz (alias) y de profundidad antes de ejecutar.
+      validationRules: [limiteDeConsulta],
     }),
     // P5-02: sin timeout, una API REST lenta dejaba las peticiones GraphQL colgadas.
     HttpModule.register({ timeout: timeoutApiMs(), maxRedirects: 3 }),
