@@ -1,0 +1,46 @@
+import { of, throwError } from 'rxjs';
+import { GraphQLError } from 'graphql';
+import type { HttpService } from '@nestjs/axios';
+import { ProductosResolver } from './productos.resolver.js';
+
+const LISTA = [
+  { id: 3, nombre: 'Teclado', precio: 55 },
+  { id: 4, nombre: 'Mouse', precio: 19.5 },
+];
+
+function resolverCon(get: (url: string) => unknown): ProductosResolver {
+  return new ProductosResolver({ get } as unknown as HttpService);
+}
+
+const respuesta = (data: unknown) => of({ data });
+const fallo = (status?: number, code?: string) =>
+  throwError(() => Object.assign(new Error('fallo'), { code, response: status ? { status } : undefined }));
+
+describe('ProductosResolver', () => {
+  it('productos devuelve la lista de la API REST', async () => {
+    await expect(resolverCon(() => respuesta(LISTA)).productos()).resolves.toEqual(LISTA);
+  });
+
+  it('productoPorId con 404 devuelve null (P5-01)', async () => {
+    await expect(resolverCon(() => fallo(404)).productoPorId(999)).resolves.toBeNull();
+  });
+
+  it('un 500 de la API se convierte en UPSTREAM_ERROR sin detalles internos (P5-01)', async () => {
+    const promesa = resolverCon(() => fallo(500)).productoPorId(3);
+    await expect(promesa).rejects.toBeInstanceOf(GraphQLError);
+    await expect(promesa).rejects.toMatchObject({
+      message: 'La API de productos no respondio correctamente',
+      extensions: { code: 'UPSTREAM_ERROR' },
+    });
+  });
+
+  it('un error de red tambien es UPSTREAM_ERROR', async () => {
+    await expect(resolverCon(() => fallo(undefined, 'ECONNREFUSED')).productos()).rejects.toMatchObject({
+      extensions: { code: 'UPSTREAM_ERROR' },
+    });
+  });
+
+  it('productosBaratos filtra por precio maximo', async () => {
+    await expect(resolverCon(() => respuesta(LISTA)).productosBaratos(20)).resolves.toEqual([LISTA[1]]);
+  });
+});
