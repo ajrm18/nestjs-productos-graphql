@@ -69,4 +69,19 @@ describe('ProductosResolver', () => {
       extensions: { code: 'BAD_USER_INPUT' },
     });
   });
+
+  it.each([[{ error: 'html' }], [[{ id: 'x', nombre: 1 }]], ['<html>']])(
+    'una lista con forma inesperada -> UPSTREAM_ERROR (P5-12)',
+    async (datos) => {
+      await expect(resolverCon(() => respuesta(datos)).productos()).rejects.toMatchObject({
+        extensions: { code: 'UPSTREAM_ERROR' },
+      });
+    },
+  );
+
+  it('un producto con forma inesperada -> UPSTREAM_ERROR (P5-12)', async () => {
+    await expect(resolverCon(() => respuesta({ id: 3 })).productoPorId(3)).rejects.toMatchObject({
+      extensions: { code: 'UPSTREAM_ERROR' },
+    });
+  });
 });
