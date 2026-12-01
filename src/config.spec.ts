@@ -1,4 +1,4 @@
-import { API_REST_POR_DEFECTO, urlProductos } from './config.js';
+import { API_REST_POR_DEFECTO, TIMEOUT_API_POR_DEFECTO_MS, timeoutApiMs, urlProductos } from './config.js';
 
 describe('urlProductos (P9-03)', () => {
   const anterior = process.env.PRODUCTOS_API_URL;
@@ -16,5 +16,22 @@ describe('urlProductos (P9-03)', () => {
   it('respeta PRODUCTOS_API_URL y limpia la barra final y los espacios', () => {
     process.env.PRODUCTOS_API_URL = ' http://localhost:3000/api/v1/ \r\n';
     expect(urlProductos()).toBe('http://localhost:3000/api/v1/productos');
+  });
+});
+
+describe('timeoutApiMs (P5-02)', () => {
+  afterEach(() => {
+    delete process.env.PRODUCTOS_API_TIMEOUT_MS;
+  });
+
+  it('por defecto 45 s', () => {
+    expect(timeoutApiMs()).toBe(TIMEOUT_API_POR_DEFECTO_MS);
+  });
+
+  it('acepta un valor valido y descarta uno invalido', () => {
+    process.env.PRODUCTOS_API_TIMEOUT_MS = '5000';
+    expect(timeoutApiMs()).toBe(5000);
+    process.env.PRODUCTOS_API_TIMEOUT_MS = 'abc';
+    expect(timeoutApiMs()).toBe(TIMEOUT_API_POR_DEFECTO_MS);
   });
 });

@@ -7,6 +7,7 @@ import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ProductosResolver } from './productos/productos.resolver.js';
+import { timeoutApiMs } from './config.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,7 +24,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       playground: true,
       introspection: true,
     }),
-    HttpModule.register({}),
+    // P5-02: sin timeout, una API REST lenta dejaba las peticiones GraphQL colgadas.
+    HttpModule.register({ timeout: timeoutApiMs(), maxRedirects: 3 }),
   ],
   controllers: [AppController],
   providers: [AppService, ProductosResolver],
