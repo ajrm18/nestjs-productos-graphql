@@ -7,6 +7,8 @@ services:
     startCommand: npm run start:prod
     # P5-08: health check propio (no depende de la API REST).
     healthCheckPath: /health
+    # P5-05: Render solo despliega cuando el CI de GitHub Actions esta en verde.
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_VERSION
         value: "24"

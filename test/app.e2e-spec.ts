@@ -62,4 +62,56 @@ describe('Servidor GraphQL (e2e, API REST simulada)', () => {
     const res = await gql('{ productos { id nombre precio } }').expect(200);
     expect(res.body.data.productos).toEqual(LISTA.map(({ id, nombre, precio }) => ({ id, nombre, precio })));
   });
+
+  it('la consulta del BFF de la P9 sigue funcionando (productoPorId + productosBaratos)', async () => {
+    const res = await gql(
+      `query ProductoCompleto($id: Int!, $precioMaximo: Float!) {
+        productoPorId(id: $id) { id nombre precio }
+        productosBaratos(precioMaximo: $precioMaximo) { id nombre precio }
+      }`,
+      { id: 3, precioMaximo: 55 },
+    ).expect(200);
+    expect(res.body.errors).toBeUndefined();
+    expect(res.body.data.productoPorId).toEqual({ id: 3, nombre: 'Teclado mecanico RGB', precio: 55 });
+    expect(res.body.data.productosBaratos).toHaveLength(2);
+  });
+
+  it('productoPorId inexistente -> null sin errores (P5-01)', async () => {
+    const res = await gql('{ productoPorId(id: 999) { id } }').expect(200);
+    expect(res.body).toEqual({ data: { productoPorId: null } });
+  });
+
+  it('error 500 de la API REST -> UPSTREAM_ERROR sin pila (P5-01)', async () => {
+    const res = await gql('{ productoPorId(id: 500) { id } }').expect(200);
+    expect(res.body.errors[0].extensions.code).toBe('UPSTREAM_ERROR');
+    expect(JSON.stringify(res.body)).not.toMatch(/stacktrace|node_modules|at /);
+  });
+
+  it('argumentos invalidos -> BAD_USER_INPUT (P5-07)', async () => {
+    const res = await gql('{ productosBaratos(precioMaximo: 0) { id } }').expect(200);
+    expect(res.body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
+  });
+
+  it('6 alias -> rechazada antes de llamar a la API REST (P5-03)', async () => {
+    const antes = llamadas.length;
+    const alias = Array.from({ length: 6 }, (_, i) => `a${i}: productos { id }`).join(' ');
+    const res = await gql(`{ ${alias} }`).expect(400);
+    // Apollo informa los errores de validacion con GRAPHQL_VALIDATION_FAILED.
+    expect(res.body.errors[0].extensions.code).toBe('GRAPHQL_VALIDATION_FAILED');
+    expect(res.body.errors[0].message).toBe('La consulta pide 6 campos raiz; el maximo es 5');
+    expect(llamadas.length).toBe(antes);
+  });
+
+  it('5 alias en una consulta -> una sola llamada a la lista (P5-03)', async () => {
+    await new Promise((r) => setTimeout(r, 5100)); // vence la ventana de 5 s de la cache
+    const antes = llamadas.length;
+    const alias = Array.from({ length: 5 }, (_, i) => `a${i}: productos { id }`).join(' ');
+    await gql(`{ ${alias} }`).expect(200);
+    expect(llamadas.length - antes).toBe(1);
+  }, 15000);
+
+  it('sin GRAPHQL_PLAYGROUND la introspeccion esta apagada (P5-04)', async () => {
+    const res = await gql('{ __schema { types { name } } }').expect(400);
+    expect(res.body.errors[0].message).toMatch(/introspection/i);
+  });
 });
